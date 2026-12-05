@@ -11,6 +11,15 @@ unraid-plugins is a collection of unRAID plugins and Docker apps. Currently publ
 - songs-download: YouTube music search, audio preview and download to a local
   music folder. Runs as a Docker container (port 8765).
 
+- game-master: spoken board-game master. Ask questions by voice and get spoken
+  answers, or run a guided example round (Probespiel). Proxies to your local
+  Whisper, Piper and Ollama. Runs as a Docker container (port 8766).
+
+- python-fcgi: FastCGI backend (fcgiwrap) that runs Python CGI scripts for a
+  web server such as NPMplus over a shared Unix socket. Dependencies are
+  installed from a requirements.txt in the RequirementsDir mount (persistent,
+  skipped when unchanged). A runtime container, not a standalone app.
+
 - amazon-mcp: MCP server (streamable HTTP on port 8000) for product search on
   amazon.de. Wraps the upstream image ghcr.io/jnslmk/amazon-mcp.
 

@@ -1,0 +1,17 @@
+# Packages baked into the image at build time (implementation plan, section
+# 5.2, option A). Add one requirement per line, for example:
+#
+#   requests
+#   numpy
+#
+# Leave empty for a plain standard-library-only runtime. Adding a package here
+# requires an image rebuild and a container Update, not a docker exec.
+#
+# For day-to-day dependencies prefer the runtime path: put a requirements.txt
+# in the RequirementsDir mount; the entrypoint installs it into
+# /requirements/site-packages on start (persistent, skipped when unchanged).
+#
+# App configuration (secrets, keys, toggles) goes in a .env file in the same
+# RequirementsDir mount (one KEY=value per line, shell syntax). The entrypoint
+# sources it before starting fcgiwrap, so every .py handler sees the values via
+# os.environ. Never commit .env files.

@@ -1,0 +1,27 @@
+<Container version="2">
+  <Name>python-fcgi</Name>
+  <Repository>ghcr.io/h4de5/python-fcgi</Repository>
+  <Registry>https://ghcr.io/h4de5/python-fcgi</Registry>
+  <Network>bridge</Network>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Overview>FastCGI backend that runs Python (.py) CGI scripts for a web server such as NPMplus. Every .py file in the Webroot is executable: drop a script with a shebang and the executable bit into the Webroot; the web server routes it here over a shared Unix socket. Keep only web-intended .py files in the Webroot. Dependencies: put a requirements.txt in the RequirementsDir; it is installed on start into a persistent site-packages and skipped when unchanged.</Overview>
+  <Project>https://github.com/h4de5/unraid-plugins</Project>
+  <Support>https://github.com/h4de5/unraid-plugins/issues</Support>
+  <TemplateURL>https://raw.githubusercontent.com/h4de5/unraid-plugins/main/templates/python-fcgi.xml</TemplateURL>
+  <ReadMe>https://raw.githubusercontent.com/h4de5/unraid-plugins/main/README.md</ReadMe>
+  <Icon>https://cdn-icons-png.flaticon.com/512/5968/5968350.png</Icon>
+  <Category>NetworkAndSecurity:WebServer</Category>
+  <ExtraSearchTerms>python fastcgi fcgiwrap cgi nginx npmplus web backend</ExtraSearchTerms>
+  <Changes>Initial release</Changes>
+  <Date>2026-11-28</Date>
+  <MinVer>6.1</MinVer>
+  <MaxVer>7.3</MaxVer>
+  <License>MIT</License>
+  <Config Name="SocketDir" Target="/sock" Default="/mnt/cache/appdata/python-fcgi/python-fcgi-socket" Mode="rw" Description="Dedicated host directory for the FastCGI socket (created inside as python-fcgi.sock). The web server (e.g. NPMplus) must bind-mount this same directory and fastcgi_pass the socket; it cannot reuse the PHP socket directory." Type="Path" Display="always" Required="true" Mask="false"/>
+  <Config Name="Webroot" Target="/var/www" Default="/mnt/user/development/_web" Mode="ro" Description="Webroot served by the web server (same mount as the PHP container). Every .py file under it is executable. The container path must match the web server's SCRIPT_FILENAME. Only keep web-intended .py files here; every script needs a shebang and the executable bit; keep secrets out of this folder." Type="Path" Display="always" Required="true" Mask="false"/>
+  <Config Name="RequirementsDir" Target="/requirements" Default="/mnt/user/appdata/python-fcgi/python-packages" Mode="rw" Description="Directory holding requirements.txt (user-provided) and the auto-installed site-packages (persistent, same mount). Also place a .env file here for app secrets/config (KEY=value, shell syntax); it is sourced at container start. On start, packages are installed only if requirements.txt changed. Delete site-packages/ and .requirements.sha256 to force a clean reinstall." Type="Path" Display="always" Required="true" Mask="false"/>
+  <Config Name="FcgiChildren" Target="FCGI_CHILDREN" Default="4" Description="Number of fcgiwrap worker processes. A starting value for small scripts, not heavy load." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="PythonPath" Target="PYTHONPATH" Default="/requirements/site-packages" Description="PYTHONPATH for the container. Default points at the auto-installed site-packages; append extra module paths (colon-separated) after it, e.g. /requirements/site-packages:/var/www/dev/myapp/lib. Do not clear this value, or docker exec and scripts will lose the auto-installed packages." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="TZ" Target="TZ" Default="Europe/Berlin" Description="Timezone." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+</Container>

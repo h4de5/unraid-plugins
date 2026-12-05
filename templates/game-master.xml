@@ -1,0 +1,39 @@
+<Container version="2">
+  <Name>game-master</Name>
+  <Repository>ghcr.io/h4de5/game-master</Repository>
+  <Registry>https://ghcr.io/h4de5/game-master</Registry>
+  <Network>bridge</Network>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Icon>https://raw.githubusercontent.com/h4de5/unraid-plugins/main/docker/game-master/icon.png</Icon>
+  <WebUI>http://[IP]:[PORT:8766]/</WebUI>
+  <Overview>Spoken board-game master: ask questions by voice and get spoken answers, or run a guided example round (Probespiel). Uses your local Whisper, Piper and Ollama.</Overview>
+  <Project>https://github.com/h4de5/unraid-plugins</Project>
+  <Support>https://github.com/h4de5/unraid-plugins/issues</Support>
+  <TemplateURL>https://raw.githubusercontent.com/h4de5/unraid-plugins/main/templates/game-master.xml</TemplateURL>
+  <ReadMe>https://raw.githubusercontent.com/h4de5/unraid-plugins/main/README.md</ReadMe>
+  <Category>Applications:Productivity</Category>
+  <ExtraSearchTerms>board game dice rules assistant voice whisper piper ollama stt tts</ExtraSearchTerms>
+  <Changes>Initial release</Changes>
+  <Date>2026-11-25</Date>
+  <MinVer>6.1</MinVer>
+  <MaxVer>7.3</MaxVer>
+  <License>MIT</License>
+  <Config Name="WebUI" Target="8766" Default="8766" Mode="tcp" Description="HTTP port for the WebUI." Type="Port" Display="always" Required="true" Mask="false"/>
+  <Config Name="Rules" Target="/data" Default="/mnt/user/appdata/game-master" Mode="rw" Description="Game library. One directory per game (rules.md, probe.json, audio/). Legacy flat rules under rules/&lt;slug&gt;.md still load." Type="Path" Display="always" Required="false" Mask="false"/>
+  <Config Name="OllamaUrl" Target="OLLAMA_URL" Default="" Description="Base URL of Ollama, e.g. http://&lt;host&gt;:11434 (the unRAID host that runs it)." Type="Variable" Display="always" Required="false" Mask="false"/>
+  <Config Name="OllamaModelRules" Target="OLLAMA_MODEL_RULES" Default="llama3.1:8b" Description="Ollama model for rule creation and the Probespiel. Pull the model on the Ollama host first; a larger model can give more detailed steps." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="OllamaModelPlay" Target="OLLAMA_MODEL_PLAY" Default="llama3.2:3b" Description="Ollama model for live questions while playing. Pull the model on the Ollama host first; a small, fast model keeps answers quick." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="OllamaNumCtxRules" Target="OLLAMA_NUM_CTX_RULES" Default="32768" Description="Context length for rule synthesis. Ollama default is 8192. Lower it if the model does not fit into VRAM." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="OllamaNumCtxProbe" Target="OLLAMA_NUM_CTX_PROBE" Default="32768" Description="Context length for Probespiel generation. Keep it equal to OllamaNumCtxRules so the model is not reloaded with a different context. If a game needs more, generation uses separate calls instead of a smaller context." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="OllamaNumCtxPlay" Target="OLLAMA_NUM_CTX_PLAY" Default="16384" Description="Context length for live questions while playing. 16k keeps room for the rules and a longer conversation." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="OllamaKeepAlive" Target="OLLAMA_KEEP_ALIVE" Default="30m" Description="How long Ollama keeps the model loaded between questions (e.g. 30m, 1h, or infinity). Lower values risk a multi-minute model reload on the next question." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="WhisperUrl" Target="WHISPER_URL" Default="" Description="Base URL of the Wyoming Whisper STT service, e.g. http://&lt;host&gt;:10300." Type="Variable" Display="always" Required="false" Mask="false"/>
+  <Config Name="PiperUrl" Target="PIPER_URL" Default="" Description="Base URL of the Wyoming Piper TTS service, e.g. http://&lt;host&gt;:10200." Type="Variable" Display="always" Required="false" Mask="false"/>
+  <Config Name="SearxngUrl" Target="SEARXNG_URL" Default="" Description="Optional SearXNG base URL for automatic web research in Phase 0 (finding rules, FAQ, common problems). Empty = the model works from its own knowledge and any pasted rules; no API key needed." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="PiperVoice" Target="PIPER_VOICE" Default="de_DE-thorsten-high" Description="Piper voice name." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="SttLanguage" Target="STT_LANGUAGE" Default="de" Description="Language hint for speech-to-text (ISO code)." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="PUID" Target="PUID" Default="99" Description="User ID to run the container as." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="PGID" Target="PGID" Default="100" Description="Group ID to run the container as." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="TZ" Target="TZ" Default="Europe/Berlin" Description="Timezone." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+</Container>

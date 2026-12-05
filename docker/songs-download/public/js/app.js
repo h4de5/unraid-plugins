@@ -23,6 +23,15 @@ player.addEventListener('error', () => {
   nowPlaying.textContent = msg;
 });
 
+const buildInfo = document.getElementById('buildInfo');
+if (buildInfo) {
+  fetch('/version.php').then(r => r.ok ? r.json() : null).then(v => {
+    if (!v) return;
+    buildInfo.textContent = 'Version ' + v.version + ' | Stand ' + v.built;
+    buildInfo.title = 'songs-download Build-Info';
+  }).catch(() => { buildInfo.textContent = ''; });
+}
+
 const qInput = document.getElementById('q');
 const sugBox = document.getElementById('suggestions');
 let sugList = [];
@@ -749,3 +758,97 @@ player.addEventListener('ended', () => {
 
 // Reflect initial repeat state on the button.
 if (repeatBtn) repeatBtn.classList.toggle('active', repeat);
+
+// ---- Resume after tab freeze (minimize/restore on the phone) ----------------
+// Mobile browsers freeze a backgrounded tab and tear down the <audio> element's
+// network connection and buffer, so on restore the track restarts at 0. Persist
+// the track, queue and position before the freeze; on restore, re-point the
+// element, seek to the saved position and resume. Autoplay is allowed again on a
+// bfcache restore (the prior user activation is kept), so playback actually
+// continues there; on a fresh load the track is restored and positioned and the
+// user taps play (an unsolicited play() is blocked by the autoplay policy).
+const RESUME_KEY = 'songsdl_resume';
+let resumeHandled = false;
+
+function saveResumeState() {
+  try {
+    if (!currentTrack) {
+      // Playback was stopped; drop any stale resume state so it does not
+      // come back after the tab is restored.
+      sessionStorage.removeItem(RESUME_KEY);
+      return;
+    }
+    sessionStorage.setItem(RESUME_KEY, JSON.stringify({
+      queue: queue,
+      currentIdx: currentIdx,
+      currentTrack: currentTrack,
+      position: isFinite(player.currentTime) ? player.currentTime : 0,
+      wasPlaying: !player.paused && !player.ended,
+      at: Date.now(),
+    }));
+    resumeHandled = false; // arm the restore for the next page resume
+  } catch (e) {}
+}
+
+function maybeRestoreResume() {
+  if (resumeHandled) return;
+  let saved = null;
+  try { saved = JSON.parse(sessionStorage.getItem(RESUME_KEY) || 'null'); } catch (e) {}
+  if (!saved || !saved.currentTrack || !saved.currentTrack.path) return;
+  resumeHandled = true;
+  try { sessionStorage.removeItem(RESUME_KEY); } catch (e) {}
+
+  if (Array.isArray(saved.queue) && saved.queue.length) queue = saved.queue;
+  if (isFinite(saved.currentIdx)) currentIdx = saved.currentIdx;
+  currentTrack = saved.currentTrack;
+  const track = saved.currentTrack;
+  const pos = isFinite(saved.position) ? saved.position : 0;
+  const shouldPlay = !!saved.wasPlaying;
+
+  showPlayerBar();
+  nowPlaying.textContent = trackLabel(track);
+  renderQueue();
+  player.hidden = false; // the element starts hidden; un-hide it like playLocalOnly()
+
+  const abs = (p) => { try { return new URL(p, location.href).href; } catch (e) { return String(p || ''); } };
+  const srcAlive = abs(player.src) === abs(track.path)
+    && (player.networkState === 2 || player.readyState >= 1);
+
+  if (srcAlive) {
+    // Media pipeline is intact (quick tab switch, or a bfcache restore the
+    // browser already reconnected). Keep the live position; just make sure it
+    // plays. Do not re-set src and do not seek: that would rewind playback.
+    const ensurePlay = () => {
+      if (shouldPlay && player.paused) { const p = player.play(); if (p && typeof p.catch === 'function') p.catch(() => {}); }
+    };
+    if (player.readyState >= 1) ensurePlay();
+    else {
+      player.addEventListener('loadedmetadata', ensurePlay, { once: true });
+      player.addEventListener('canplay', ensurePlay, { once: true });
+      setTimeout(ensurePlay, 2000);
+    }
+    return;
+  }
+
+  // Fresh load after the tab was frozen/killed: the element has no media, so
+  // re-point it and re-fetch; once it can seek, jump to the saved position and
+  // resume (play() may be blocked by the autoplay policy, then the user taps).
+  let resumed = false;
+  const doResume = () => {
+    if (resumed || player.readyState < 1) return;
+    resumed = true;
+    try { player.currentTime = pos; } catch (e) {}
+    if (shouldPlay) { const p = player.play(); if (p && typeof p.catch === 'function') p.catch(() => {}); }
+  };
+  player.addEventListener('loadedmetadata', doResume, { once: true });
+  player.addEventListener('canplay', doResume, { once: true });
+  player.src = track.path;
+  setTimeout(doResume, 2000); // last resort if no load event fires
+}
+
+window.addEventListener('pagehide', saveResumeState);
+window.addEventListener('pageshow', maybeRestoreResume);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') saveResumeState();
+  else maybeRestoreResume();
+});
